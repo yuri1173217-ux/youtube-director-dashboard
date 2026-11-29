@@ -74,6 +74,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
 .bh{font-size:16px;font-weight:800;color:var(--acc);letter-spacing:-.2px}
 .bsum{display:block;margin-top:5px;font-size:12.5px;color:#dfe6f0;line-height:1.5}
 .bbody{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.bd:not([open]) summary .bsub::after{content:' · 눌러서 펼치기'}
 </style>
 <!-- 🔒 페이지 잠금 (index.html · morning.html · studio.html 공통 / localStorage 공유 키) -->
 <style>
@@ -178,7 +179,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
   <!-- 🎬 MiniMax H3 ref2va 실측 기준선 (2026.11.29) -->
   <div class="card" id="h3base">
     <details class="bd">
-    <summary><span class="car"></span><span class="bh">🎬 MiniMax H3 ref2va 실측 기준선</span><span class="bsum">480p+업스케일 8분 · 720p 20분 · 1080p 불가 · 음성은 TTS 덮어쓰기</span><span class="bsub">2026.11.29 실측 · 눌러서 펼치기</span></summary>
+    <summary><span class="car"></span><span class="bh">🎬 MiniMax H3 ref2va 실측 기준선</span><span class="bsum">480p+업스케일 8분 · 720p 20분 · 1080p 불가 · 음성은 TTS 덮어쓰기</span><span class="bsub">2026.11.29 실측</span></summary>
     <div class="bbody">
     <div class="bmeta">테스트 환경 <b>사무실 PC · RTX 5070 12GB · RAM 32GB · Windows ComfyUI</b></div>
     <div class="bmods">minimax_h3_ref2va_pruned-Q4_K_M.gguf + qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors + 업스케일 RealESRGAN_x2plus.pth</div>

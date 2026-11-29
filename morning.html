@@ -64,6 +64,7 @@ h2{font-size:17px;margin:22px 0 10px;color:var(--acc)}
 .bdg.niche{color:#7cc4ff;border-color:#1f3d55;background:#0f2230}
 .bdg.ai-true{color:#4cc38a;border-color:#2b4a38;background:#10231a}
 .bdg.ai-false{color:#ff7a45;border-color:#4a2c1e;background:#241610}
+.bdg.new{color:#fff;border-color:#ff7aa8;background:#c2255c}
 .mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
 .mstat{background:#121722;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
 .mstat .k{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -328,7 +329,7 @@ function render(d) {
     const img = el('img', {src: safeUrl(v.thumb), alt: '', loading: 'lazy'});
     const med = v.x_median ? ' / 이 채널 평소 대비 ' + v.x_median + '배' : '';
     const info = el('div', {}, [
-      el('div', {class: 'tt', text: v.title}),
+      el('div', {class: 'tt', text: (v.is_new_channel ? '[신규 채널] ' : '') + v.title}),
       el('div', {class: 'meta'}, [el('span', {class: 'tag', text: v.kw || ''}), document.createTextNode('조회 ' + fmt(v.views) + ' / 구독 ' + fmt(v.subs) + ' / ' + (v.sec || '-') + '초 / ' + (v.pub || ''))]),
       el('div', {class: 'meta'}, [el('span', {class: 'big', text: '구독자의 ' + fmt(v.ratio) + '배'}), document.createTextNode(med)]),
       el('div', {class: 'meta', text: '대표 채널: ' + (v.channel || '-') + ' (구독 ' + fmt(v.subs) + ')'}),
@@ -439,7 +440,8 @@ function moneyCard(c, i) {
   fmts.forEach(t => { if (t) badges.append(bdg(String(t), 'fmt')); });
   if (nz(fmtB.long_ratio) != null) badges.append(bdg('롱폼 ' + Math.round(Number(fmtB.long_ratio) * 100) + '%', 'fmt'));
   if (niche.name || niche.cpm_grade) badges.append(bdg((niche.name || '분야 미상') + (niche.cpm_grade ? ' · 단가 ' + niche.cpm_grade + '급' : ''), 'niche'));
-  if (ai.possible === true || ai.possible === false) badges.append(bdg(ai.label || (ai.possible ? 'AI 1인 제작 가능' : 'AI 제작 어려움'), ai.possible ? 'ai-true' : 'ai-false'));
+  if (c.is_new === true) badges.prepend(bdg('신규 · 오늘 처음 등장', 'new'));
+  else if (nz(c.days_listed) != null && c.days_listed > 1) badges.prepend(bdg(c.days_listed + '일째 등장 (처음 ' + String(c.first_seen || '').slice(5) + ')', 'niche'));
 
   const stats = el('div', {class: 'mstats'}, [
     mStat('중위 조회수', nz(cons.median_views) != null ? fmt(cons.median_views) : '-'),
@@ -484,6 +486,8 @@ function renderMoney(d) {
   if (nz(st.scanned_channels) != null) bits.push('훑은 채널 ' + fmt(st.scanned_channels));
   if (nz(st.excluded_lottery) != null) bits.push('복권 채널 ' + fmt(st.excluded_lottery) + '개 제외');
   if (nz(st.passed) != null) bits.push('통과 ' + fmt(st.passed));
+  const nNew = chs.filter(c => c.is_new === true).length;
+  if (chs.some(c => c.is_new !== undefined)) bits.push('오늘 신규 ' + nNew + '곳');
   sig.append(el('b', {text: 'YouTube Data API v3 (무료)'}), document.createTextNode(' · ' + bits.join(' · ')));
   if (d && d.generated) sig.append(document.createTextNode(' · 수집 ' + String(d.generated).slice(0, 16).replace('T', ' ')));
   if (!chs.length) {

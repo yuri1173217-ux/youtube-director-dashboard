@@ -84,6 +84,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
 .pv div{font-size:12.5px;line-height:1.5;color:#dfe6f0}
 .pv b{color:var(--acc);margin-right:4px}
 .pickline{margin-top:10px;font-size:13px;color:var(--ok);font-weight:700}
+button.pickchip{outline:2px solid #7cc4ff;background:#243447}
 </style>
 <!-- 🔒 페이지 잠금 (index.html · morning.html · studio.html 공통 / localStorage 공유 키) -->
 <style>
@@ -243,6 +244,12 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
 
   <div class="card" id="newjob">
     <h2>새 작업</h2>
+    <div class="step1"><b>① 내 채널 고르기</b> <span class="mut">채널을 누르면 그 채널의 스타일(화면, 나레이션, 제작 경로)이 아래에 나옵니다</span></div>
+    <div class="row" id="chips" style="margin:6px 0"></div>
+    <div id="stylebox"></div>
+    <div class="step1" style="margin-top:10px"><b>② 주제 고르기</b> <span class="mut">오늘의 추천, 떡상 발굴, 직접 입력 중 하나</span></div>
+    <div class="row" id="srcTabs" style="margin:6px 0"><button type="button" class="sm" data-src="today">오늘의 추천</button><button type="button" class="sm" data-src="viral">떡상 발굴</button><button type="button" class="sm" data-src="own">직접 입력</button></div>
+    <div id="srcbox"></div>
     <label for="topic">주제 (필수)</label>
     <input id="topic" type="text" placeholder="아무 주제나 한 줄 (예: 겨울 아침 앞유리 성에, 뜨거운 물 붓지 마세요). 트롯 채널은 가수 이름으로 시작하고 기사 주소를 붙여 주세요">
     <div class="row" style="margin-top:8px"><button id="route" type="button" class="sm">🔎 맞는 채널 찾기</button><span class="mut" id="routemsg">주제를 넣고 누르면 어느 채널 스타일 카드가 맞는지 제안합니다(제작은 시작하지 않습니다)</span></div>
@@ -252,7 +259,8 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
       <div><label for="fmt">포맷</label><select id="fmt"><option value="shorts">쇼츠</option><option value="longform">롱폼</option></select></div>
     </div>
     <label for="ch">채널</label>
-    <select id="ch"><option>트롯두스푼 TV</option><option>그때 그 시절</option><option>건강꿀통</option><option>쇼핑 판정단</option><option>Rest In Psalms</option><option>Midnight Buddhist</option><option>직접입력</option></select>
+    <select id="ch"><option>트롯두스푼 TV</option><option>그때 그 시절</option><option>건강꿀통</option><option>고대의 밤</option><option>밤의 성경 이야기</option><option>직접입력</option></select>
+    <div id="modewrap" class="hide"><label for="mode">제작 방식 (건강꿀통)</label><select id="mode"><option value="">기본: 보관 시연(손 클로즈업 + 손 동작, 진행자 없음)</option><option value="suragan">수라간 나인 말하는 쇼츠(이전 방식)</option><option value="general">일반 모드(정지 그림 + 줌)</option></select></div>
     <button class="big" id="go" type="button">🎬 제작 시작</button>
     <div class="err" id="newerr"></div>
   </div>
@@ -319,7 +327,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
   }
   function show(){ var has=!!base(); $('#inbox').classList.toggle('hide',!has); $('#needurl').classList.toggle('hide',has); $('#newjob').classList.toggle('hide',!has); $('#jobs').classList.toggle('hide',!has); }
 
-  var CHMAP={trot2spoon:'트롯두스푼 TV',geuttae:'그때 그 시절',kkultong:'건강꿀통'};
+  var CHMAP={trot2spoon:'트롯두스푼 TV',geuttae:'그때 그 시절',kkultong:'건강꿀통',godae:'고대의 밤',bamsungkyung:'밤의 성경 이야기'};
   var PICK=null;
   function hosts(t){ var m=(t||'').match(/https?:\/\/[^\s)"']+/g)||[]; var o={}; m.forEach(function(u){ try{ o[new URL(u).hostname.replace(/^www\./,'')]=1; }catch(e){} }); return Object.keys(o); }
   function canServer(c){ return !!(c && c.C_production && (c.C_production.routes_available||[]).length); }
@@ -329,6 +337,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
     var fm=Object.keys(c.B_formats||{}).map(function(k){ var x=c.B_formats[k]||{}; return k+(x.length?' ('+x.length+')':'')+(x.status?' [' + x.status + ']':''); }).join(' / ');
     var box=el('div',{class:'pv'});
     box.append(line('정체',a.one_line||''), line('시청 대상',a.audience||''), line('형식',fm));
+    var sy=c.S_style; if(sy&&sy['쇼츠']){ box.append(line('스타일', sy['느낌']||''), line('쇼츠 화면', sy['쇼츠']['화면']||''), line('쇼츠 나레이션', (sy['쇼츠']['나레이션']||'')+' ['+(sy['쇼츠']['나레이션 상태']||'')+']'), line('롱폼', (sy['롱폼']||{})['화면']||''), line('스타일 미정', (sy['미정']||[]).join(' / '))); }
     box.append(line('서버 제작', canServer(c) ? '자동 제작 가능 ('+(c.C_production.routes_available||[]).join(', ')+')' : '서버 자동 제작 없음, 제작방에서 만듭니다'));
     box.append(line('출처 규칙', (e.min_sources? '서로 다른 출처 주소 '+e.min_sources+'곳 이상 필요. ' : (e.needs_url?'출처 주소 필요. ':'')) + (f.detail||'')));
     box.append(line('금지', (d.forbidden||[]).slice(0,5).join(', ')));
@@ -339,7 +348,58 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
     PICK=c; var nm=CHMAP[c.id];
     if(nm){ $('#ch').value=nm; }
     $('#fmt').value='shorts';
-    renderPick();
+    $('#modewrap').classList.toggle('hide', c.id!=='kkultong');
+    renderPick(); renderChips(); renderStyle(c);
+  }
+  function renderChips(){
+    var box=$('#chips'); if(!box) return; box.replaceChildren();
+    Object.keys(CHMAP).forEach(function(id){
+      var b=el('button',{type:'button',class:'sm'+(PICK&&PICK.id===id?' pickchip':''),text:CHMAP[id]});
+      b.addEventListener('click',function(){ api('/api/cards/'+id).then(function(c){ pickCard(c); }).catch(function(e){ $('#newerr').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 서버에 연결하지 못했어요(채널 스타일을 못 불러옴)'; }); });
+      box.append(b);
+    });
+  }
+  function tbl(obj){
+    var t=el('table',{class:'sty'}); Object.keys(obj||{}).forEach(function(k){ var r=el('tr',{}); r.append(el('td',{text:k,style:'white-space:nowrap;color:#9ab;vertical-align:top;padding:2px 8px 2px 0'})); r.append(el('td',{text:String(obj[k]),style:'padding:2px 0'})); t.append(r); }); return t;
+  }
+  function renderStyle(c){
+    var box=$('#stylebox'); if(!box) return; box.replaceChildren();
+    var sy=c.S_style; var ed=el('div',{class:'pv'});
+    ed.append(el('div',{},[el('b',{text:c.name+' · 스타일 (카드 v'+c.version+(sy&&sy['기준일']?' · '+sy['기준일']:'')+')'})]));
+    if(!sy){ ed.append(el('div',{class:'mut',text:'이 채널은 스타일 시트가 아직 없습니다'})); box.append(ed); return; }
+    ed.append(el('div',{text:sy['느낌']||''}));
+    ed.append(el('div',{class:'mut',text:'쇼츠',style:'margin-top:6px'})); ed.append(tbl(sy['쇼츠']));
+    var dt=el('details',{},[el('summary',{text:'롱폼 스타일 보기'}),tbl(sy['롱폼'])]); ed.append(dt);
+    ed.append(el('div',{style:'margin-top:6px',text:'아직 정해야 할 것: '+((sy['미정']||[]).join(' / ')||'없음')}));
+    ed.append(el('div',{class:'mut',text:canServer(c)?'서버 자동 제작 가능':'서버 자동 제작 없음 · 제작방에서 만듭니다(제작 시작은 막혀 있습니다)'}));
+    box.append(ed);
+  }
+  var SRC='own', CHJ=null, OUTJ=null;
+  function loadJson(name,cb){ fetch(name+'?'+Date.now()).then(function(r){ return r.json(); }).then(cb).catch(function(){ cb(null); }); }
+  function fillTopic(t, srcs){ $('#topic').value=t+(srcs&&srcs.length?'\n'+srcs.join('\n'):''); $('#topic').focus(); }
+  function renderSrc(){
+    var box=$('#srcbox'); box.replaceChildren();
+    [].forEach.call(document.querySelectorAll('#srcTabs button'),function(b){ b.classList.toggle('pickchip', b.dataset.src===SRC); });
+    if(SRC==='own'){ box.append(el('div',{class:'mut',text:'아래 주제 칸에 직접 쓰거나 "맞는 채널 찾기"를 쓰세요.'})); return; }
+    if(SRC==='today'){
+      var nm=PICK?CHMAP[PICK.id]:$('#ch').value;
+      var go=function(d){
+        if(!d){ box.append(el('div',{class:'mut',text:'추천 소재를 불러오지 못했습니다'})); return; }
+        var c=(d.channels||[]).filter(function(x){ return x.name===nm; })[0];
+        var list=(c&&c.topics)||[];
+        if(!list.length){ box.append(el('div',{class:'mut',text:nm+'은(는) 오늘 추천 소재가 없습니다(아침 루틴은 트롯·그때 그 시절·건강꿀통만 만듭니다)'})); return; }
+        box.append(el('div',{class:'mut',text:nm+' 오늘의 추천 ('+(c.topics_date||'')+') · 누르면 주제 칸에 채워집니다'}));
+        list.forEach(function(t){ var b=el('button',{type:'button',class:'sm',text:t.title,style:'display:block;margin:4px 0;text-align:left'}); b.addEventListener('click',function(){ fillTopic(t.title+'. '+(t.hook||''),(t.sources||[]).map(function(x){ return x.url; }).slice(0,3)); }); box.append(b); box.append(el('div',{class:'mut',text:(t.why||'').slice(0,110)})); });
+      };
+      if(CHJ) go(CHJ); else loadJson('channels.json',function(d){ CHJ=d; go(d); });
+    } else {
+      var go2=function(d){
+        if(!d){ box.append(el('div',{class:'mut',text:'떡상 목록을 불러오지 못했습니다'})); return; }
+        box.append(el('div',{class:'mut',text:'떡상 발굴 ('+(d.generated||'')+') · 구독이 적은데 조회가 터진 영상. 구조만 배우고 베끼지 않습니다. 누르면 주제 칸에 "참고 아이디어"로 채워집니다(출처 주소는 없어 미검증 초안이 됩니다)'}));
+        (d.top||[]).slice(0,10).forEach(function(v){ var b=el('button',{type:'button',class:'sm',text:v.title.slice(0,50)+'  ·  조회 '+v.views+' / 구독 '+v.subs,style:'display:block;margin:4px 0;text-align:left'}); b.addEventListener('click',function(){ fillTopic('[참고 아이디어, 베끼지 말고 구조만] '+v.title,[]); }); box.append(b); });
+      };
+      if(OUTJ) go2(OUTJ); else loadJson('outliers.json',function(d){ OUTJ=d; go2(d); });
+    }
   }
   function renderPick(){
     [].forEach.call(document.querySelectorAll('#routebox .sug'),function(n){ n.classList.toggle('pick', !!PICK && n.dataset.id===PICK.id); });
@@ -384,8 +444,8 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
       if(PICK.id==='kkultong' && h.length<2) warn='\n(출처 주소가 2곳 미만이면 "미검증 초안"으로 만들어집니다. 업로드 전에 숫자를 확인해야 합니다.)';
     }
     var ch=$('#ch').value;
-    if(!confirm('"'+ch+'" 채널로 이 주제의 제작을 시작할까요?\n내 PC에서 만들고(편당 약 5~7분, 크레딧 0, GPU 사용) 끝나면 승인 대기함에 쌓입니다. 업로드는 하지 않습니다.'+warn)) return;
-    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null});
+    if(!confirm('"'+ch+'" 채널로 이 주제의 제작을 시작할까요?\n내 PC에서 만듭니다. 먼저 그림 검수 시트까지 약 2분 만들고 멈추며, 그림을 승인해야 목소리·영상 제작이 이어집니다(건강꿀통 보관 시연은 승인 뒤 GPU 약 36분). 업로드는 하지 않습니다.'+warn)) return;
+    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null,mode:(PICK&&PICK.id==='kkultong'&&$('#mode').value)||null});
     api('/api/jobs',{method:'POST',body:body}).then(function(j){ $('#topic').value=''; $('#kw').value=''; PICK=null; $('#routebox').replaceChildren(); location.hash='job='+j.job_id; poll(true); })
       .catch(function(e){ $('#newerr').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 어사이드 PC에 연결하지 못했어요'; });
   }
@@ -521,6 +581,9 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
   $('#chk').addEventListener('click',check);
   $('#go').addEventListener('click',startJob);
   $('#route').addEventListener('click',findChannel);
+  [].forEach.call(document.querySelectorAll('#srcTabs button'),function(b){ b.addEventListener('click',function(){ SRC=b.dataset.src; renderSrc(); }); });
+  $('#ch').addEventListener('change',function(){ if(SRC==='today') renderSrc(); });
+  renderChips(); renderSrc();
   show(); if(base()) check();
 })();
 </script>

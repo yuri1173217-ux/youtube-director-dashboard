@@ -528,6 +528,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     var act=el('div',{class:'row'});
     if(j.status==='queued'||j.status==='running'){ var b=el('button',{class:'sm warn',type:'button',text:'중단'}); b.addEventListener('click',function(){ api('/api/jobs/'+j.id+'/cancel',{method:'POST'}).then(function(){poll(true);}).catch(function(){}); }); act.append(b); }
     if(j.status==='failed'||j.status==='canceled'){ var r=el('button',{class:'sm',type:'button',text:'다시 시도'}); r.addEventListener('click',function(){ api('/api/jobs',{method:'POST',body:JSON.stringify({topic:j.topic,keyword:j.keyword||null,channel:j.channel,format:j.format,source:'manual'})}).then(function(){poll(true);}).catch(function(){}); }); act.append(r); }
+    if(j.status!=='queued'&&j.status!=='running'){ var db=el('button',{class:'sm warn',type:'button',text:'삭제'}); db.addEventListener('click',function(){ if(!confirm('이 영상을 제작실 목록에서 삭제할까요?\n(파일은 휴지통 폴더로 옮겨져 복구할 수 있고, 바탕화면 폴더는 그대로입니다)')) return; api('/api/jobs/'+j.id+'/delete',{method:'POST'}).then(function(){ poll(true); }).catch(function(){ alert('삭제하지 못했습니다. 만드는 중인 작업은 지울 수 없습니다.'); }); }); act.append(db); }
     if(act.childNodes.length) c.append(act);
     if(j.status==='gate_wait'){
       c.append(el('div',{class:'mut',text:'그림 검수: 아래 시트를 보고 승인하면 목소리와 영상 제작이 이어집니다(반려는 메모 필수).'}));
@@ -584,12 +585,20 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     }).catch(function(){});
   }
 
+  var LIM=8;
   function render(list){
     LAST=list; bar(list);
-    var box=$('#jobs'), sig=FLT+JSON.stringify(list.map(function(j){return [j.id,j.status,j.stage_index,j.progress,j.error,j.approval,j.youtube_url,(j.gate||{}).state];}));
+    var box=$('#jobs'), sig=FLT+'|'+LIM+JSON.stringify(list.map(function(j){return [j.id,j.status,j.stage_index,j.progress,j.error,j.approval,j.youtube_url,(j.gate||{}).state];}));
     if(box.dataset.sig===sig) return; box.dataset.sig=sig;
     box.replaceChildren();
-    list.filter(inFlt).forEach(function(j){ try{ box.append(jobCard(j)); }catch(e){} });
+    var arr=list.filter(inFlt), dels=arr.filter(function(j){ return j.status!=='queued'&&j.status!=='running'; });
+    if(dels.length>1){
+      var bb=el('button',{class:'sm warn',type:'button',text:'이 칸에 보이는 '+dels.length+'개 전부 삭제'});
+      bb.addEventListener('click',function(){ if(!confirm('이 칸의 '+dels.length+'개를 모두 목록에서 삭제할까요?\n(파일은 휴지통 폴더로 옮겨져 복구할 수 있고, 바탕화면 폴더는 그대로입니다. 만드는 중인 것은 빼고 지웁니다)')) return; bb.disabled=true; bb.textContent='삭제 중...'; var seq=Promise.resolve(); dels.forEach(function(j){ seq=seq.then(function(){ return api('/api/jobs/'+j.id+'/delete',{method:'POST'}).catch(function(){}); }); }); seq.then(function(){ poll(true); }); });
+      box.append(el('div',{class:'row',style:'margin:6px 0'},[bb]));
+    }
+    arr.slice(0,LIM).forEach(function(j){ try{ box.append(jobCard(j)); }catch(e){} });
+    if(arr.length>LIM){ var mb=el('button',{class:'sm',type:'button',text:'더 보기 (남은 '+(arr.length-LIM)+'개)'}); mb.addEventListener('click',function(){ LIM+=8; box.dataset.sig=''; render(LAST); }); box.append(el('div',{class:'row',style:'margin:8px 0'},[mb])); }
     if(!box.childNodes.length) box.append(el('div',{class:'card mut',text:'이 칸에 해당하는 영상이 없습니다.'}));
     var m=location.hash.match(/job=([\w-]+)/); if(m){ var t=document.getElementById('job-'+m[1]); if(t&&!box.dataset.scrolled){ box.dataset.scrolled='1'; t.scrollIntoView(); } }
   }

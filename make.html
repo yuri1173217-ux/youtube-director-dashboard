@@ -42,6 +42,9 @@ button.warn{background:rgba(255,93,93,.1);border:1.5px solid rgba(255,93,93,.5);
 label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}
 input,textarea,select{width:100%;background:#0f1218;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
 textarea{min-height:84px;resize:vertical}
+.cardfull{background:#10151e;border:2px solid var(--acc);border-radius:14px;padding:14px;margin:-4px 0 6px}
+.ctitle{font-weight:800;color:var(--acc);font-size:16px}
+.csec{margin-top:12px;font-size:13px;font-weight:800;color:var(--hot);border-top:1px solid var(--line);padding-top:10px}
 .kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}
 .kv span{word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
 .kv span:nth-child(odd){color:var(--mut)}
@@ -120,6 +123,19 @@ img.th{width:100%;max-width:300px;border-radius:10px}
     if(sh['배경음악']) p.push(['배경음악',sh['배경음악']]);
     return p;
   }
+  function cardView(c){
+    var a=c.A_identity||{}, sy=c.S_style||{}, sh=sy['쇼츠']||{}, lg=sy['롱폼']||{}, e=c.E_topics||{}, d=c.D_safety||{};
+    var box=el('div',{class:'cardfull'});
+    box.append(el('div',{class:'ctitle',text:'🎴 '+c.name+' 채널 카드 (v'+(c.version||'')+(c.checked?' · '+c.checked:'')+')'}));
+    function sec(title,rows){ var r=rows.filter(function(x){ return x[1]; }); if(!r.length) return; var kv=el('div',{class:'kv'}); r.forEach(function(x){ kv.append(el('span',{text:x[0]}),el('span',{text:x[1]})); }); box.append(el('div',{class:'csec',text:title}),kv); }
+    sec('채널 정체',[['정체',a.one_line],['시청 대상',a.audience],['특징',a.signature]]);
+    sec('쇼츠 스타일',[['느낌',sy['느낌']],['화면',sh['화면']],['목소리',(sh['나레이션']||'')+(sh['나레이션 상태']?' ['+sh['나레이션 상태']+']':'')],['편집',sh['편집']],['배경음악',sh['배경음악']],['썸네일',sh['썸네일']],['제작 방식',sh['제작 경로']]]);
+    sec('롱폼 스타일',[['화면',lg['화면']],['소리',lg['소리']],['제작 방식',lg['제작 경로']]]);
+    sec('주제와 출처 규칙',[['주제 범위',e.scope],['겹치지 않게',e.dedupe],['경계',e.boundary],['출처',(e.min_sources?'서로 다른 출처 '+e.min_sources+'곳 이상. ':'')+(d.evidence||'')]]);
+    sec('지키는 것',[['금지',(d.forbidden||[]).join(', ')],['AI 고지',d.ai_notice],['정책 위험',d.policy_risk]]);
+    sec('아직 정해야 할 것',[['목록',(sy['미정']||[]).join(' / ')]]);
+    return box;
+  }
   function step1(){
     S.step=1; var box=el('div',{class:'card'},[el('h2',{text:'어느 채널 영상을 만들까요?'}),el('div',{class:'hint',text:'채널을 누르면 그 채널 스타일 그대로 만들어집니다.'})]);
     var g=el('div',{class:'chs'});
@@ -130,11 +146,11 @@ img.th{width:100%;max-width:300px;border-radius:10px}
       b.append(t, el('div',{class:'s',text:c&&c.S_style?(c.S_style['느낌']||''):'스타일 불러오는 중...'}));
       b.addEventListener('click',function(){ if(!c) return; S.card=c; S.voice=null; S.topic=''; S.urls=''; step1(); });
       g.append(b);
+      if(S.card&&S.card.id===p[0]&&c) g.append(cardView(c));
     });
     box.append(g);
     if(S.card){
-      var c=S.card, kv=el('div',{class:'kv'}); stylePairs(c).forEach(function(x){ kv.append(el('span',{text:x[0]}),el('span',{text:x[1]})); });
-      box.append(el('div',{class:'sec',style:'margin-top:14px'},[el('b',{text:c.name+' 쇼츠는 이렇게 만들어집니다'}),kv]));
+      var c=S.card;
       var nx=el('button',{class:'big',text:canMake(c)?'다음: 주제 정하기':'이 채널은 제작기가 준비 중입니다'}); nx.disabled=!canMake(c);
       nx.addEventListener('click',function(){ step2(); }); box.append(nx);
     }

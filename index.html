@@ -1383,6 +1383,20 @@
     return /^https?:\/\//i.test(u) ? u.replace(/"/g, '%22') : '';
   }
 
+  function cgCard(c) {
+    var k = c && c.card; if (!k) return '';
+    window.CG_CARD = window.CG_CARD || {}; window.CG_CARD[c.name] = k.id;
+    function row(l, v) { return v ? '<div class="cg-tp-r"><b>' + obEsc(l) + '</b> ' + obEsc(v) + '</div>' : ''; }
+    var sh = k.shorts || {}, lg = k.long || {};
+    var body = row('정체', k.identity) + row('시청 대상', k.audience) + row('스타일', k.style) +
+      row('쇼츠 화면', sh['화면']) + row('목소리', (sh['나레이션'] || '') + (sh['나레이션 상태'] ? ' [' + sh['나레이션 상태'] + ']' : '')) +
+      row('편집', sh['편집']) + row('배경음악', sh['배경음악']) + row('썸네일', sh['썸네일']) + row('쇼츠 제작', sh['제작 경로']) +
+      row('롱폼 화면', lg['화면']) + row('롱폼 소리', lg['소리']) + row('롱폼 제작', lg['제작 경로']) +
+      row('출처 규칙', (k.sources ? k.sources + '. ' : '') + (k.evidence || '')) + row('금지', (k.forbidden || []).join(', ')) +
+      row('정해야 할 것', (k.open || []).join(' / '));
+    return '<details class="cg-topics" open><summary>🎴 채널 카드 · 스타일 (v' + obEsc(k.version || '') + ' · ' + obEsc(k.checked || '') + ')</summary>' + body + '</details>';
+  }
+
   function cgTopics(c) {
     var t = c && c.topics;
     if (!t || !t.length) return '';
@@ -1421,19 +1435,19 @@
     } else {
       topic = r.title + (r.hook ? '. ' + r.hook : '') + (urls.length ? '\n' + urls.slice(0, 2).join('\n') : '');
     }
-    if (!confirm('[' + ch + '] ' + r.title + '\n\n이 주제로 쇼츠 제작을 시작할까요? (PC에서 편당 약 5~7분, 앞에 대기 중인 작업이 있으면 그만큼 더 걸립니다)')) return;
+    if (!confirm('[' + ch + '] ' + r.title + '\n\n이 주제로 쇼츠 제작을 시작할까요? (고대의 밤, 밤의 성경, 건강꿀통은 그림 검수까지 약 2분 뒤 멈추고, 승인하면 약 1시간 더 걸립니다. 앞에 대기 중인 작업이 있으면 그만큼 더 걸립니다)')) return;
     btn.disabled = true; msg.textContent = ' 보내는 중...';
     fetch(u + '/api/jobs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Director-Key': k },
-      body: JSON.stringify({ topic: topic, channel: ch, format: 'shorts', source: 'guide', auto: false })
+      body: JSON.stringify({ topic: topic, channel: ch, format: 'shorts', source: 'guide', auto: false, card: ((window.CG_CARD || {})[ch]) || null })
     }).then(function (res) {
       if (res.status === 401) throw new Error('접속키가 맞지 않습니다');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }).then(function (j) {
       btn.textContent = '제작 요청함';
-      msg.innerHTML = ' 대기열에 넣었습니다 (작업 ' + obEsc(j.job_id) + ') · <a href="./studio.html#job=' + encodeURIComponent(j.job_id) + '">제작실에서 보기</a>';
+      msg.innerHTML = ' 대기열에 넣었습니다 (작업 ' + obEsc(j.job_id) + ') · <a href="./make.html#job=' + encodeURIComponent(j.job_id) + '">제작 창에서 보기</a>';
     }).catch(function (e) {
       btn.disabled = false;
       msg.textContent = ' 실패: ' + e.message + ' (PC가 꺼져 있거나 주소가 바뀌었을 수 있습니다)';
@@ -1500,6 +1514,7 @@
         '<div class="cg-metric">' + obEsc(c.metrics) + '</div>' +
         '<div class="cg-row"><span class="cg-lb diag">병목</span><span class="cg-tx">' + obEsc(c.diagnosis) + '</span></div>' +
         '<div class="cg-row guide"><span class="cg-lb guide">길잡이</span><span class="cg-tx">' + obEsc(c.guide) + '</span></div>' +
+        cgCard(c) +
         cgTopics(c) +
         cgSeries(c) +
       '</div>';

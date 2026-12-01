@@ -247,6 +247,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     <div class="step1"><b>① 내 채널 고르기</b> <span class="mut">채널을 누르면 그 채널의 스타일(화면, 나레이션, 제작 경로)이 아래에 나옵니다</span></div>
     <div class="row" id="chips" style="margin:6px 0"></div>
     <div id="stylebox"></div>
+    <div id="voicebox" class="pv" style="margin-top:8px"></div>
     <div class="step1" style="margin-top:10px"><b>② 주제 고르기</b> <span class="mut">오늘의 추천, 떡상 발굴, 직접 입력 중 하나</span></div>
     <div class="row" id="srcTabs" style="margin:6px 0"><button type="button" class="sm" data-src="today">오늘의 추천</button><button type="button" class="sm" data-src="viral">떡상 발굴</button><button type="button" class="sm" data-src="own">직접 입력</button></div>
     <div id="srcbox"></div>
@@ -349,7 +350,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     if(nm){ $('#ch').value=nm; }
     $('#fmt').value='shorts';
     $('#modewrap').classList.toggle('hide', c.id!=='kkultong');
-    renderPick(); renderChips(); renderStyle(c);
+    renderPick(); renderChips(); renderStyle(c); renderVoice(c);
   }
   function renderChips(){
     var box=$('#chips'); if(!box) return; box.replaceChildren();
@@ -373,6 +374,38 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     ed.append(el('div',{style:'margin-top:6px',text:'아직 정해야 할 것: '+((sy['미정']||[]).join(' / ')||'없음')}));
     ed.append(el('div',{class:'mut',text:canServer(c)?'서버 자동 제작 가능':'서버 자동 제작 없음 · 제작방에서 만듭니다(제작 시작은 막혀 있습니다)'}));
     box.append(ed);
+  }
+  var VOICES=null, SETV=null;
+  function loadVoices(cb){
+    if(VOICES&&SETV) return cb();
+    Promise.all([api('/api/voices'),api('/api/settings')]).then(function(r){ VOICES=r[0].voices||[]; SETV=(r[1]||{}).voice||{}; setTimeout(cb,0); },function(){ setTimeout(function(){ VOICES=[]; SETV={}; cb(); VOICES=null; SETV=null; },0); });
+  }
+  function voiceLabel(v){ return v.label+' · '+v.cost+(v.note?' · '+v.note:''); }
+  function voicePicker(selId, onPick){
+    var wrap=el('div',{class:'vp'});
+    var sel=el('select',{}); (VOICES||[]).forEach(function(v){ var o=el('option',{value:v.id,text:(v.id===selId?'★ ':'')+voiceLabel(v)}); sel.append(o); });
+    sel.value=selId||((VOICES[0]||{}).id);
+    var au=el('audio',{controls:'controls',preload:'none'}); au.style.cssText='display:block;margin:4px 0;width:100%;max-width:420px';
+    function setAudio(){ var v=(VOICES||[]).filter(function(x){ return x.id===sel.value; })[0]; if(v) au.src=base()+'/voice_sample/'+v.sample+'?k='+encodeURIComponent(key()); if(onPick) onPick(sel.value); }
+    sel.addEventListener('change',setAudio); setAudio();
+    wrap.append(sel); wrap.append(au); wrap.getValue=function(){ return sel.value; };
+    return wrap;
+  }
+  var CURVOICE=null;
+  function renderVoice(c){
+    var box=$('#voicebox'); if(!box) return; box.replaceChildren(); CURVOICE=null;
+    var op=c.S_options||{};
+    if(!(op.voices||[]).length){ box.append(el('div',{class:'mut',text:'나레이션: '+(op.info||'이 채널은 서버에서 고르는 기능이 없습니다')})); return; }
+    loadVoices(function(){
+      var cur=(SETV||{})[c.id]||op.default_voice;
+      box.append(el('div',{},[el('b',{text:'나레이션 목소리 고르기'}),el('span',{class:'mut',text:'  ▶를 눌러 샘플을 들어 보세요. ★는 이 채널의 저장된 기본입니다. '+(op.info||'')})]));
+      var vp=voicePicker(cur,function(v){ CURVOICE=v; });
+      box.append(vp);
+      var sv=el('button',{type:'button',class:'sm',text:'이 목소리를 이 채널 기본으로 저장'});
+      sv.addEventListener('click',function(){ api('/api/settings/voice',{method:'POST',body:JSON.stringify({card:c.id,voice:vp.getValue()})}).then(function(){ SETV[c.id]=vp.getValue(); sv.textContent='저장됨 ✓ (다음부터 기본)'; setTimeout(function(){ sv.textContent='이 목소리를 이 채널 기본으로 저장'; },2500); }).catch(function(){ sv.textContent='저장하지 못했습니다'; }); });
+      box.append(sv);
+      CURVOICE=vp.getValue();
+    });
   }
   var SRC='own', CHJ=null, OUTJ=null;
   function loadJson(name,cb){ fetch(name+'?'+Date.now()).then(function(r){ return r.json(); }).then(cb).catch(function(){ cb(null); }); }
@@ -445,7 +478,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
     }
     var ch=$('#ch').value;
     if(!confirm('"'+ch+'" 채널로 이 주제의 제작을 시작할까요?\n내 PC에서 만듭니다. 먼저 그림 검수 시트까지 약 2분 만들고 멈추며, 그림을 승인해야 목소리·영상 제작이 이어집니다(건강꿀통 보관 시연은 승인 뒤 GPU 약 36분). 업로드는 하지 않습니다.'+warn)) return;
-    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null,mode:(PICK&&PICK.id==='kkultong'&&$('#mode').value)||null});
+    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null,mode:(PICK&&PICK.id==='kkultong'&&$('#mode').value)||null,voice:CURVOICE||null});
     api('/api/jobs',{method:'POST',body:body}).then(function(j){ $('#topic').value=''; $('#kw').value=''; PICK=null; $('#routebox').replaceChildren(); location.hash='job='+j.job_id; poll(true); })
       .catch(function(e){ $('#newerr').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 어사이드 PC에 연결하지 못했어요'; });
   }
@@ -500,10 +533,12 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
       c.append(el('div',{class:'mut',text:'그림 검수: 아래 시트를 보고 승인하면 목소리와 영상 제작이 이어집니다(반려는 메모 필수).'}));
       var im=el('img',{src:base()+'/files/'+j.id+'/contact_sheet.jpg?k='+encodeURIComponent(key()),alt:'그림 검수 시트'}); im.style.cssText='width:100%;max-width:900px;border-radius:8px;margin:6px 0';
       c.append(im);
+      var gv=el('div',{}); c.append(gv);
+      if((j.card_id||j.channel||'').indexOf('kkultong')>-1||(j.channel||'').indexOf('건강꿀통')>-1){ loadVoices(function(){ gv.append(el('div',{class:'mut',text:'나레이션 목소리(승인 때 바꿀 수 있습니다, 목소리는 승인 뒤에 만들어집니다)'})); var gp=voicePicker(j.voice||(SETV||{}).kkultong,function(){}); gv.append(gp); gv.getValue=gp.getValue; }); }
       var gnote=el('input',{type:'text',placeholder:'반려할 때 어느 컷이 문제인지 적어 주세요',value:''}); gnote.style.cssText='width:100%;margin:4px 0';
       var ga=el('div',{class:'row'});
       var gb=el('button',{class:'sm',type:'button',text:'그림 승인(이어서 제작)'});
-      gb.addEventListener('click',function(){ if(!confirm('그림을 승인하고 목소리·영상 제작을 이어서 시작할까요?')) return; api('/api/jobs/'+j.id+'/gate',{method:'POST',body:JSON.stringify({decision:'approve',note:gnote.value})}).then(function(){poll(true);}).catch(function(){ alert('승인하지 못했습니다. 연결 상태를 확인해 주세요.'); }); });
+      gb.addEventListener('click',function(){ if(!confirm('그림을 승인하고 목소리·영상 제작을 이어서 시작할까요?')) return; api('/api/jobs/'+j.id+'/gate',{method:'POST',body:JSON.stringify({decision:'approve',note:gnote.value,voice:(gv.getValue?gv.getValue():null)})}).then(function(){poll(true);}).catch(function(){ alert('승인하지 못했습니다. 연결 상태를 확인해 주세요.'); }); });
       var gr=el('button',{class:'sm warn',type:'button',text:'반려'});
       gr.addEventListener('click',function(){ if(!gnote.value.trim()){ alert('반려할 때는 메모를 적어 주세요.'); return; } api('/api/jobs/'+j.id+'/gate',{method:'POST',body:JSON.stringify({decision:'reject',note:gnote.value})}).then(function(){poll(true);}).catch(function(){ alert('반려하지 못했습니다.'); }); });
       ga.append(gb); ga.append(gr); c.append(gnote); c.append(ga);

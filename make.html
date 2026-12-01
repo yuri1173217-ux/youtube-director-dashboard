@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 만들기</title>
+<style>
+:root{--bg:#0f1218;--card:#181d27;--line:#262d3b;--tx:#e8ecf3;--mut:#8f9bb0;--acc:#ffd600;--hot:#ff7a45;--ok:#4cc38a;--warn:#ff5d5d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:20px;margin:6px 0}
+.top a{color:var(--acc);font-size:13px;text-decoration:none}
+.dots{display:flex;gap:4px;margin:10px 0 14px}
+.dots div{flex:1;text-align:center;font-size:11px;padding:6px 2px;border-radius:8px;background:#222a38;color:var(--mut)}
+.dots div.on{background:var(--acc);color:#111;font-weight:800}
+.dots div.done{background:rgba(76,195,138,.25);color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 4px;color:var(--acc)}
+.hint{color:var(--mut);font-size:13px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:13px}
+button{font-family:inherit;cursor:pointer}
+button.big{width:100%;min-height:54px;margin-top:12px;font-size:18px;font-weight:800;border-radius:12px;background:var(--acc);color:#111;border:0}
+button.big:disabled{opacity:.4;cursor:not-allowed}
+button.sec{background:rgba(255,214,0,.12);border:1.5px solid rgba(255,214,0,.45);color:var(--acc);font-weight:700;border-radius:10px;padding:10px 14px;font-size:14px}
+button.warn{background:rgba(255,93,93,.1);border:1.5px solid rgba(255,93,93,.5);color:var(--warn);font-weight:700;border-radius:10px;padding:10px 14px;font-size:14px}
+.chs{display:grid;gap:10px}
+.ch{text-align:left;background:#10151e;border:2px solid var(--line);border-radius:14px;padding:14px;color:var(--tx)}
+.ch:hover{border-color:rgba(255,214,0,.5)}
+.ch.pick{border-color:var(--acc);background:rgba(255,214,0,.08)}
+.ch b{font-size:17px}
+.ch .s{font-size:13px;color:var(--mut);margin-top:4px}
+.ch .tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.tag.ok{background:rgba(76,195,138,.2);color:var(--ok)}.tag.no{background:rgba(255,93,93,.18);color:var(--warn)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:90px}
+.tabs button.on{background:var(--acc);color:#111}
+.sug{display:block;width:100%;text-align:left;background:#10151e;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:6px 0;color:var(--tx)}
+.sug.pick{border-color:var(--acc);background:rgba(255,214,0,.08)}
+.sug small{display:block;color:var(--mut);margin-top:3px}
+label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}
+input,textarea,select{width:100%;background:#0f1218;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+textarea{min-height:84px;resize:vertical}
+.kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:10px 0}
+.kv span{word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.kv span:nth-child(odd){color:var(--mut)}
+.bar{height:14px;background:#222a38;border-radius:8px;overflow:hidden;margin:12px 0}
+.bar div{height:100%;background:var(--acc);transition:width .6s}
+.err{color:var(--warn);font-size:14px;margin-top:8px;white-space:pre-wrap}
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.nums button{width:46px;height:46px;border-radius:12px;background:#10151e;border:2px solid var(--line);color:var(--tx);font-size:17px;font-weight:800}
+.nums button.on{border-color:var(--warn);background:rgba(255,93,93,.18);color:var(--warn)}
+img.sheet{width:100%;border-radius:10px;margin:6px 0}
+video{width:100%;max-height:68vh;border-radius:12px;background:#000}
+img.th{width:100%;max-width:300px;border-radius:10px}
+.copy{display:flex;gap:8px;align-items:flex-start;background:#10151e;border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+.copy div{flex:1;white-space:pre-wrap;word-break:break-word;font-size:14px}
+.copy button{padding:6px 10px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hide{display:none}
+.lock{max-width:340px;margin:18vh auto;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+  'use strict';
+  var app=document.getElementById('app');
+  var URLK='yd-director-url', KEYK='yd-director-key', UNL='yd-unlock-v1';
+  var HASH='5d1a8659abe2b8e0ed3b158d746fe06bd5bd12f4520ff900a835cdb76ae75ef5';
+  var CH=[['trot2spoon','트롯두스푼 TV'],['geuttae','그때 그 시절'],['kkultong','건강 살림 꿀통'],['godae','고대의 밤'],['bamsungkyung','밤의 성경 이야기']];
+  var NAMEOF={trot2spoon:'트롯두스푼 TV',geuttae:'그때 그 시절',kkultong:'건강꿀통',godae:'고대의 밤',bamsungkyung:'밤의 성경 이야기'};
+  var S={step:1,card:null,cards:{},srcTab:'today',topic:'',urls:'',voice:null,job:null,jobId:'',sel:{},timer:null,cj:null,oj:null,err:''};
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||''; localStorage.setItem(k,v);}catch(e){return '';} }
+  function base(){ return (ls(URLK)||'').replace(/\/+$/,''); }
+  function key(){ return ls(KEYK)||''; }
+  function el(tag,attrs,kids){ var e=document.createElement(tag); attrs=attrs||{}; Object.keys(attrs).forEach(function(k){ if(k==='text') e.textContent=attrs[k]; else if(k==='class') e.className=attrs[k]; else e.setAttribute(k,attrs[k]); }); [].concat(kids||[]).forEach(function(c){ if(c) e.append(c); }); return e; }
+  function api(path,opt){ opt=opt||{}; var h={'X-Director-Key':key()}; if(opt.body) h['Content-Type']='application/json'; return fetch(base()+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){ if(r.status===401||r.status===403) throw new Error('KEY'); if(r.status===429) throw new Error('RATE'); if(!r.ok) return r.text().then(function(t){ throw new Error('HTTP '+r.status+' '+t.slice(0,200)); }); return r.json(); }); }
+  function fileUrl(jid,name){ return base()+'/files/'+jid+'/'+name+'?k='+encodeURIComponent(key()); }
+  function loadJson(n){ return fetch(n+'?'+Date.now()).then(function(r){return r.json();}).catch(function(){return null;}); }
+  function stopTimer(){ if(S.timer){ clearInterval(S.timer); S.timer=null; } }
+  function errMsg(e){ return e.message==='KEY'?'접속키가 맞지 않습니다':e.message==='RATE'?'잠시 후 다시 시도해 주세요':(/^HTTP/.test(e.message)?e.message:'어사이드 PC에 연결하지 못했습니다(PC와 터널이 켜져 있는지 확인해 주세요)'); }
+
+  /* ---------- 잠금 ---------- */
+  function sha(s){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join(''); }); }
+  function lockView(){
+    app.replaceChildren();
+    var i=el('input',{type:'password',inputmode:'numeric',placeholder:'비밀번호'}); var m=el('div',{class:'err'});
+    var b=el('button',{class:'big',text:'열기'});
+    function go(){ sha(i.value.trim()).then(function(h){ if(h===HASH){ ls(UNL,'ok'); boot(); } else m.textContent='비밀번호가 맞지 않습니다'; }); }
+    b.addEventListener('click',go); i.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    app.append(el('div',{class:'lock card'},[el('h2',{text:'영상 만들기'}),el('div',{class:'hint',text:'비밀번호를 넣어 주세요'}),i,b,m]));
+  }
+
+  /* ---------- 공통 틀 ---------- */
+  var STEPS=['채널','주제','확인','제작','그림 검수','완성'];
+  function frame(body){
+    app.replaceChildren();
+    app.append(el('div',{class:'top'},[el('h1',{text:'🎬 영상 만들기'}),el('span',{},[el('a',{href:'studio.html',text:'전체 작업 목록'})])]));
+    var d=el('div',{class:'dots'}); STEPS.forEach(function(n,i){ d.append(el('div',{class:(i+1===S.step?'on':(i+1<S.step?'done':'')),text:(i+1)+' '+n})); }); app.append(d);
+    app.append(body);
+  }
+  function connectView(msg){
+    var u=el('input',{type:'url',placeholder:'https://...',value:ls(URLK)}); var k=el('input',{type:'password',placeholder:'접속키',value:key()});
+    var b=el('button',{class:'big',text:'연결하기'}); var m=el('div',{class:'err',text:msg||''});
+    b.addEventListener('click',function(){ ls(URLK,u.value.trim()); ls(KEYK,k.value.trim()); boot(); });
+    S.step=1; frame(el('div',{class:'card'},[el('h2',{text:'먼저 연결해 주세요'}),el('div',{class:'hint',text:'제작실 서버 주소와 접속키를 한 번만 넣으면 됩니다(바탕화면 접속키.txt).'}),el('label',{text:'서버 주소'}),u,el('label',{text:'접속키'}),k,b,m]));
+  }
+
+  /* ---------- 1 채널 ---------- */
+  function canMake(c){ return !!(c&&c.C_production&&(c.C_production.routes_available||[]).length); }
+  function stylePairs(c){
+    var sy=c.S_style||{}, sh=sy['쇼츠']||{}; var p=[];
+    if(sy['느낌']) p.push(['느낌',sy['느낌']]);
+    if(sh['화면']) p.push(['화면',sh['화면']]);
+    if(sh['나레이션']) p.push(['목소리',sh['나레이션']]);
+    if(sh['편집']) p.push(['편집',sh['편집']]);
+    if(sh['배경음악']) p.push(['배경음악',sh['배경음악']]);
+    return p;
+  }
+  function step1(){
+    S.step=1; var box=el('div',{class:'card'},[el('h2',{text:'어느 채널 영상을 만들까요?'}),el('div',{class:'hint',text:'채널을 누르면 그 채널 스타일 그대로 만들어집니다.'})]);
+    var g=el('div',{class:'chs'});
+    CH.forEach(function(p){
+      var c=S.cards[p[0]]; var ok=canMake(c);
+      var b=el('button',{class:'ch'+(S.card&&S.card.id===p[0]?' pick':''),type:'button'});
+      var t=el('b',{text:p[1]}); t.append(el('span',{class:'tag '+(ok?'ok':'no'),text:ok?'바로 제작 가능':'제작기 준비 중'}));
+      b.append(t, el('div',{class:'s',text:c&&c.S_style?(c.S_style['느낌']||''):'스타일 불러오는 중...'}));
+      b.addEventListener('click',function(){ if(!c) return; S.card=c; S.voice=null; S.topic=''; S.urls=''; step1(); });
+      g.append(b);
+    });
+    box.append(g);
+    if(S.card){
+      var c=S.card, kv=el('div',{class:'kv'}); stylePairs(c).forEach(function(x){ kv.append(el('span',{text:x[0]}),el('span',{text:x[1]})); });
+      box.append(el('div',{class:'sec',style:'margin-top:14px'},[el('b',{text:c.name+' 쇼츠는 이렇게 만들어집니다'}),kv]));
+      var nx=el('button',{class:'big',text:canMake(c)?'다음: 주제 정하기':'이 채널은 제작기가 준비 중입니다'}); nx.disabled=!canMake(c);
+      nx.addEventListener('click',function(){ step2(); }); box.append(nx);
+    }
+    frame(box);
+    loadJobsHint();
+  }
+  function loadJobsHint(){
+    api('/api/jobs').then(function(list){
+      var act=(list||[]).filter(function(j){ return j.status==='running'||j.status==='queued'||j.status==='gate_wait'; }).slice(0,3);
+      if(!act.length||S.step!==1) return;
+      var c=el('div',{class:'card'},[el('b',{text:'진행 중인 작업'})]);
+      act.forEach(function(j){ var b=el('button',{class:'sug',type:'button'},[document.createTextNode((j.channel||'')+' · '+(j.topic||'').slice(0,40)),el('small',{text:(j.status==='gate_wait'?'그림 검수 대기':(j.progress||0)+'% '+(j.message||''))})]); b.addEventListener('click',function(){ openJob(j.id); }); c.append(b); });
+      app.append(c);
+    }).catch(function(){});
+  }
+
+  /* ---------- 2 주제 ---------- */
+  function needSources(c){ var e=(c&&c.E_topics)||{}; return {min:(e.min_sources||0),need:!!e.needs_url||!!e.min_sources}; }
+  function step2(){
+    S.step=2; var c=S.card; var ns=needSources(c);
+    var box=el('div',{class:'card'},[el('h2',{text:'어떤 주제로 만들까요?'}),el('div',{class:'hint',text:'추천에서 고르거나, 떡상 영상을 참고하거나, 직접 쓰세요.'})]);
+    var tabs=el('div',{class:'tabs'}); [['today','오늘의 추천'],['viral','떡상 참고'],['own','직접 쓰기']].forEach(function(t){ var b=el('button',{type:'button',class:'sec'+(S.srcTab===t[0]?' on':''),text:t[1]}); b.addEventListener('click',function(){ S.srcTab=t[0]; step2(); }); tabs.append(b); });
+    box.append(tabs);
+    var list=el('div',{}); box.append(list);
+    function fill(t,srcs){ S.topic=t; S.urls=(srcs||[]).join('\n'); step2(); }
+    if(S.srcTab==='today'){
+      var go=function(d){
+        var cc=d&&(d.channels||[]).filter(function(x){ return x.name===NAMEOF[c.id]||x.name===c.name||(c.id==='bamsungkyung'&&x.name==='밤의 성경 이야기'); })[0];
+        var arr=(cc&&cc.topics)||[];
+        if(!arr.length){ list.append(el('div',{class:'mut',text:'이 채널은 오늘 추천이 아직 없습니다. "직접 쓰기"를 눌러 주제를 적어 주세요.'})); return; }
+        arr.forEach(function(t){ var b=el('button',{class:'sug'+(S.topic.indexOf(t.title)===0?' pick':''),type:'button'},[document.createTextNode(t.title),el('small',{text:t.hook||''})]); b.addEventListener('click',function(){ fill(t.title+(t.hook?'. '+t.hook:''),(t.sources||[]).map(function(x){return x.url;}).filter(Boolean).slice(0,3)); }); list.append(b); });
+      };
+      if(S.cj) go(S.cj); else loadJson('channels.json').then(function(d){ S.cj=d; go(d); });
+    } else if(S.srcTab==='viral'){
+      var go2=function(d){ ((d&&d.top)||[]).slice(0,8).forEach(function(v){ var b=el('button',{class:'sug',type:'button'},[document.createTextNode(v.title.slice(0,60)),el('small',{text:'조회 '+v.views+' · 구독 '+v.subs})]); b.addEventListener('click',function(){ fill('[참고 아이디어, 구조만 참고] '+v.title,[]); }); list.append(b); }); if(!d) list.append(el('div',{class:'mut',text:'목록을 불러오지 못했습니다'})); };
+      if(S.oj) go2(S.oj); else loadJson('outliers.json').then(function(d){ S.oj=d; go2(d); });
+    } else { list.append(el('div',{class:'mut',text:'아래 칸에 주제를 한 줄로 적어 주세요.'})); }
+    var t=el('textarea',{placeholder:'예: 안티키테라 기계, 바다 밑 난파선에서 나온 청동 톱니바퀴 서른 개'}); t.value=S.topic; t.addEventListener('input',function(){ S.topic=t.value; chk(); });
+    box.append(el('label',{text:'주제'}),t);
+    var u=null;
+    if(ns.need){
+      u=el('textarea',{placeholder:'https://... (한 줄에 하나)'}); u.value=S.urls; u.addEventListener('input',function(){ S.urls=u.value; chk(); });
+      box.append(el('label',{text:'출처 주소 '+(ns.min?ns.min+'곳 이상':'')+' (공식 자료·논문·기사, 문장마다 이 자료로 사실을 검증합니다)'}),u);
+    }
+    var nx=el('button',{class:'big',text:'다음: 확인하기'}); var msg=el('div',{class:'err'});
+    function nUrls(){ return ((S.urls||'').match(/https?:\/\/\S+/g)||[]).length; }
+    function chk(){ var ok=(S.topic||'').trim().length>=4 && (!ns.need||nUrls()>=Math.max(1,ns.min)); nx.disabled=!ok; msg.textContent=(!ok&&ns.need&&(S.topic||'').trim()&&nUrls()<Math.max(1,ns.min))?'출처 주소가 '+Math.max(1,ns.min)+'개 이상 필요합니다(지금 '+nUrls()+'개)':''; }
+    nx.addEventListener('click',function(){ step3(); });
+    var bk=el('button',{class:'sec',type:'button',text:'← 채널 다시 고르기',style:'margin-top:10px'}); bk.addEventListener('click',step1);
+    box.append(nx,msg,bk); chk(); frame(box);
+  }
+
+  /* ---------- 3 확인 ---------- */
+  function step3(){
+    S.step=3; var c=S.card; var box=el('div',{class:'card'},[el('h2',{text:'이대로 만들까요?'}),el('div',{class:'hint',text:'아래 내용으로 내 PC에서 만듭니다. 업로드는 하지 않습니다.'})]);
+    var kv=el('div',{class:'kv'}); kv.append(el('span',{text:'채널'}),el('span',{text:c.name}),el('span',{text:'주제'}),el('span',{text:S.topic}));
+    if(S.urls.trim()) kv.append(el('span',{text:'출처'}),el('span',{text:S.urls.trim().split(/\s+/).join('\n')}));
+    stylePairs(c).slice(1,4).forEach(function(x){ kv.append(el('span',{text:x[0]}),el('span',{text:x[1]})); });
+    var fast=(c.id==='godae'||c.id==='bamsungkyung'||c.id==='kkultong');
+    kv.append(el('span',{text:'걸리는 시간'}),el('span',{text:fast?'그림 검수까지 약 2분 → 승인하면 목소리와 움직임 클립 약 1시간':'약 10~30분'}),el('span',{text:'비용'}),el('span',{text:c.id==='godae'||c.id==='bamsungkyung'?'크레딧 거의 없음(목소리 약 400자)':'크레딧 0'}));
+    box.append(kv);
+    var vsel=null; var op=c.S_options||{};
+    if((op.voices||[]).length){ box.append(el('label',{text:'나레이션 목소리'})); vsel=el('select',{}); op.voices.forEach(function(v){ vsel.append(el('option',{value:v.id,text:v.label||v.id})); }); if(op.default_voice) vsel.value=op.default_voice; box.append(vsel); }
+    var go=el('button',{class:'big',text:'🎬 제작 시작'}); var msg=el('div',{class:'err'});
+    go.addEventListener('click',function(){
+      go.disabled=true; msg.textContent='';
+      var body={topic:(S.topic.trim()+(S.urls.trim()?'\n'+S.urls.trim():'')),channel:NAMEOF[c.id],format:'shorts',source:'wizard',card:c.id,voice:vsel?vsel.value:null};
+      api('/api/jobs',{method:'POST',body:JSON.stringify(body)}).then(function(j){ openJob(j.job_id); }).catch(function(e){ go.disabled=false; msg.textContent=errMsg(e); });
+    });
+    var bk=el('button',{class:'sec',type:'button',text:'← 주제 다시 쓰기',style:'margin-top:10px'}); bk.addEventListener('click',step2);
+    box.append(go,msg,bk); frame(box);
+  }
+
+  /* ---------- 작업 따라가기 ---------- */
+  function openJob(id){ S.job=null; S.jobView=false; S.jobId=id; location.hash='job='+id; stopTimer(); S.sel={}; S.err=''; pollOnce(); S.timer=setInterval(pollOnce,5000); }
+  function pollOnce(){
+    api('/api/jobs/'+S.jobId).then(function(j){
+      var sig=j.status+'|'+j.progress+'|'+(j.gate||{}).state+'|'+j.message+'|'+(j.approval||'');
+      if(S.job&&S.job._sig===sig&&S.jobView) return;
+      j._sig=sig; S.job=j; S.jobView=true; renderJob();
+    }).catch(function(e){ S.err=errMsg(e); });
+  }
+  function renderJob(){
+    var j=S.job;
+    if(j.status==='gate_wait') return stepReview(j);
+    if(j.status==='done') { stopTimer(); return stepDone(j); }
+    if(j.status==='failed'||j.status==='canceled') { stopTimer(); return stepFail(j); }
+    S.step=4; var pr=Math.max(3,j.progress||0);
+    var box=el('div',{class:'card'},[el('h2',{text:'만드는 중입니다'}),el('div',{class:'hint',text:(j.channel||'')+' · '+(j.topic||'').slice(0,50)}),el('div',{class:'bar'},[el('div',{style:'width:'+pr+'%'})]),el('div',{text:pr+'% · '+(j.status==='queued'?'대기 중':(j.message||j.stage||''))}),el('div',{class:'mut',style:'margin-top:8px',text:'이 창을 닫아도 PC가 계속 만듭니다. 다시 열면 이어서 보입니다. 그림이 나오면 검수 단계로 자동 이동합니다.'})]);
+    var st=el('button',{class:'warn',type:'button',text:'중단',style:'margin-top:12px'}); st.addEventListener('click',function(){ if(confirm('만드는 것을 중단할까요?')) api('/api/jobs/'+j.id+'/cancel',{method:'POST'}).then(pollOnce); });
+    box.append(st); frame(box);
+  }
+  function stepFail(j){
+    S.step=4; var box=el('div',{class:'card'},[el('h2',{text:j.status==='canceled'?'중단되었습니다':'만들지 못했습니다'}),el('div',{class:'err',text:j.error||j.message||''})]);
+    var rt=el('button',{class:'big',text:'처음부터 다시 만들기'}); rt.addEventListener('click',function(){ api('/api/jobs',{method:'POST',body:JSON.stringify({topic:j.topic,channel:j.channel,format:j.format,source:'wizard',card:j.card_id||null,voice:j.voice||null})}).then(function(n){ openJob(n.job_id); }); });
+    var nw=el('button',{class:'sec',type:'button',text:'다른 영상 만들기',style:'margin-top:10px'}); nw.addEventListener('click',restart);
+    box.append(rt,nw); frame(box);
+  }
+
+  /* ---------- 5 그림 검수 ---------- */
+  function stepReview(j){
+    S.step=5; var scene=(j.card_id==='godae'||j.card_id==='bamsungkyung');
+    var box=el('div',{class:'card'},[el('h2',{text:'그림을 확인해 주세요'}),el('div',{class:'hint',text:'문제 있는 컷은 번호를 눌러 그 컷만 다시 만들 수 있습니다. 괜찮으면 승인하세요.'})]);
+    box.append(el('img',{class:'sheet',src:fileUrl(j.id,'contact_sheet.jpg')+'&t='+Date.now(),alt:'그림 검수 시트'}));
+    var note=el('input',{type:'text',placeholder:'무엇이 문제인지 한 줄(선택): 예) 4번은 다른 나라 유물이 나왔어요'});
+    var nums=el('div',{class:'nums'}); var n=scene?8:7;
+    if(scene){
+      for(var i=1;i<=n;i++){ (function(k){ var b=el('button',{type:'button',text:String(k)}); if(S.sel[k]) b.className='on'; b.addEventListener('click',function(){ S.sel[k]=!S.sel[k]; b.className=S.sel[k]?'on':''; rb.disabled=!Object.keys(S.sel).some(function(x){return S.sel[x];}); }); nums.append(b); })(i); }
+      box.append(el('label',{text:'다시 만들 컷 번호'}),nums,note);
+    }
+    var rb=el('button',{class:'big',style:'background:rgba(255,93,93,.15);color:var(--warn);border:2px solid rgba(255,93,93,.5)',text:'선택한 컷만 다시 만들기'}); rb.disabled=true;
+    rb.addEventListener('click',function(){ var sc=Object.keys(S.sel).filter(function(x){return S.sel[x];}).map(Number); if(!sc.length) return; rb.disabled=true; api('/api/jobs/'+j.id+'/gate',{method:'POST',body:JSON.stringify({decision:'replace',scenes:sc,note:note.value})}).then(function(){ S.sel={}; S.job=null; pollOnce(); }).catch(function(e){ rb.disabled=false; msg.textContent=errMsg(e); }); });
+    var ok=el('button',{class:'big',text:'✅ 그림 승인하고 영상 이어서 만들기'}); var msg=el('div',{class:'err'});
+    var vsel=null;
+    if(j.card_id==='kkultong'){ api('/api/voices').then(function(v){ vsel=el('select',{}); (v.voices||[]).filter(function(x){return x.engine==='google'}).forEach(function(x){ vsel.append(el('option',{value:x.id,text:x.label})); }); vsel.value=j.voice||'google_achernar'; box.insertBefore(el('label',{text:'나레이션 목소리'}),ok); box.insertBefore(vsel,ok); }).catch(function(){}); }
+    ok.addEventListener('click',function(){ if(!confirm('그림을 승인하면 목소리와 움직임 클립 제작이 시작됩니다(GPU 약 '+(scene?'50':'36')+'분). 계속할까요?')) return; ok.disabled=true; api('/api/jobs/'+j.id+'/gate',{method:'POST',body:JSON.stringify({decision:'approve',note:note.value,voice:vsel?vsel.value:null})}).then(function(){ S.job=null; pollOnce(); }).catch(function(e){ ok.disabled=false; msg.textContent=errMsg(e); }); });
+    if(scene) box.append(rb);
+    box.append(ok,msg); frame(box);
+  }
+
+  /* ---------- 6 완성 ---------- */
+  function copyRow(text){ var d=el('div',{text:text}); var b=el('button',{class:'sec',type:'button',text:'복사'}); b.addEventListener('click',function(){ function done(){ b.textContent='복사됨'; setTimeout(function(){ b.textContent='복사'; },1200); } try{ navigator.clipboard.writeText(text).then(done,done); }catch(e){ var ta=document.createElement('textarea'); ta.value=text; document.body.append(ta); ta.select(); try{document.execCommand('copy');}catch(x){} ta.remove(); done(); } }); return el('div',{class:'copy'},[d,b]); }
+  function stepDone(j){
+    S.step=6; var box=el('div',{class:'card'},[el('h2',{text:'완성되었습니다 🎉'}),el('div',{class:'hint',text:'영상을 보시고 승인하거나 반려해 주세요. 업로드는 승인한 뒤 "올려"라고 시키실 때만 합니다.'})]);
+    frame(box);
+    api('/api/jobs/'+j.id).then(function(full){
+      var r=full.result||{};
+      box.append(el('video',{controls:'',playsinline:'',preload:'metadata',src:base()+r.video_preview+'?k='+encodeURIComponent(key())}));
+      var row=el('div',{class:'row',style:'margin-top:10px'}); var a1=el('button',{class:'sec',type:'button',text:'1080p 원본 열기'}); a1.addEventListener('click',function(){ window.open(base()+r.video_final+'?k='+encodeURIComponent(key()),'_blank'); }); row.append(a1); box.append(row);
+      box.append(el('label',{text:'썸네일(임시본)'}),el('img',{class:'th',src:base()+r.thumb+'?k='+encodeURIComponent(key()),alt:'썸네일'}));
+      var ap=el('div',{class:'row',style:'margin-top:14px'});
+      function setAp(s){ api('/api/jobs/'+j.id+'/approval',{method:'POST',body:JSON.stringify({status:s,note:''})}).then(function(){ st.textContent=s==='approved'?'승인했습니다. 바탕화면 폴더에 영상과 업로드 키트가 있습니다. 업로드는 팀장 방에 "올려"라고 시키세요.':'반려했습니다.'; }); }
+      var b1=el('button',{class:'big',style:'flex:1;margin-top:0',text:'✅ 승인'}); b1.addEventListener('click',function(){ setAp('approved'); });
+      var b2=el('button',{class:'warn',type:'button',text:'반려'}); b2.addEventListener('click',function(){ setAp('rejected'); });
+      ap.append(b1,b2); box.append(ap); var st=el('div',{class:'mut',style:'margin-top:8px',text:(full.approval==='approved'?'이미 승인된 영상입니다.':'')}); box.append(st);
+      var kb=el('div',{}); box.append(kb);
+      fetch(base()+r.kit+'?k='+encodeURIComponent(key())).then(function(x){return x.json();}).then(function(kit){
+        kb.append(el('label',{text:'제목'}),copyRow((kit.title_options||[kit.title||''])[0]||''),el('label',{text:'설명'}),copyRow(kit.description||''),el('label',{text:'태그'}),copyRow((kit.tags||[]).join(' ')),el('label',{text:'고정 댓글'}),copyRow(kit.pinned_comment||''));
+        if((kit.checklist||[]).length) kb.append(el('label',{text:'업로드 전 확인'}),el('div',{class:'mut',text:'· '+kit.checklist.join('\n· '),style:'white-space:pre-wrap'}));
+      }).catch(function(){ kb.append(el('div',{class:'mut',text:'업로드 문구를 불러오지 못했습니다'})); });
+      var nw=el('button',{class:'sec',type:'button',text:'+ 다른 영상 만들기',style:'margin-top:16px'}); nw.addEventListener('click',restart); box.append(nw);
+    }).catch(function(e){ box.append(el('div',{class:'err',text:errMsg(e)})); });
+  }
+  function restart(){ stopTimer(); S.job=null; S.jobView=false; S.jobId=''; S.topic=''; S.urls=''; S.card=null; location.hash=''; step1(); }
+
+  /* ---------- 시작 ---------- */
+  function boot(){
+    if(ls(UNL)!=='ok') return lockView();
+    if(!base()||!key()) return connectView();
+    api('/api/cards').then(function(){ return Promise.all(CH.map(function(p){ return api('/api/cards/'+p[0]).then(function(c){ S.cards[p[0]]=c; }).catch(function(){}); })); }).then(function(){
+      var m=location.hash.match(/job=([\w\-]+)/);
+      if(m) openJob(m[1]); else step1();
+    }).catch(function(e){ connectView(errMsg(e)); });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

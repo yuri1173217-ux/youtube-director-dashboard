@@ -75,6 +75,15 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
 .bsum{display:block;margin-top:5px;font-size:12.5px;color:#dfe6f0;line-height:1.5}
 .bbody{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
 .bd:not([open]) summary .bsub::after{content:' · 눌러서 펼치기'}
+.sug{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:#131922}
+.sug.pick{border-color:var(--ok);background:rgba(76,195,138,.08)}
+.sug .rk{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-right:6px;background:rgba(255,214,0,.18);color:var(--acc)}
+.sug .nm{font-weight:800;font-size:15px}
+.sug .why{font-size:12.5px;color:var(--mut);margin:4px 0 6px;line-height:1.5}
+.pv{margin-top:8px;display:grid;gap:5px}
+.pv div{font-size:12.5px;line-height:1.5;color:#dfe6f0}
+.pv b{color:var(--acc);margin-right:4px}
+.pickline{margin-top:10px;font-size:13px;color:var(--ok);font-weight:700}
 </style>
 <!-- 🔒 페이지 잠금 (index.html · morning.html · studio.html 공통 / localStorage 공유 키) -->
 <style>
@@ -172,7 +181,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>🎬 제작실</h1><div class="sub">주제 하나 넣으면 영상·썸네일·키트까지 · 총감독이 매일 아침 자동 편성한 영상은 승인 대기함에 쌓입니다</div></div>
+    <div><h1>🎬 제작실</h1><div class="sub">주제 하나 넣고 맞는 채널을 확정하면 영상·썸네일·키트까지 · 제작은 틴이님이 시작한 것만 하고 끝나면 승인 대기함에 쌓입니다</div></div>
     <div class="links"><a href="./morning.html">☀️ 아침 리포트</a><a href="./index.html">📊 총감독 대시보드</a></div>
   </div>
 
@@ -236,6 +245,8 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
     <h2>새 작업</h2>
     <label for="topic">주제 (필수)</label>
     <input id="topic" type="text" placeholder="아무 주제나 한 줄 (예: 겨울 아침 앞유리 성에, 뜨거운 물 붓지 마세요). 트롯 채널은 가수 이름으로 시작하고 기사 주소를 붙여 주세요">
+    <div class="row" style="margin-top:8px"><button id="route" type="button" class="sm">🔎 맞는 채널 찾기</button><span class="mut" id="routemsg">주제를 넣고 누르면 어느 채널 스타일 카드가 맞는지 제안합니다(제작은 시작하지 않습니다)</span></div>
+    <div id="routebox"></div>
     <div class="grid2">
       <div><label for="kw">키워드 (선택)</label><input id="kw" type="text"></div>
       <div><label for="fmt">포맷</label><select id="fmt"><option value="shorts">쇼츠</option><option value="longform">롱폼</option></select></div>
@@ -308,11 +319,74 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
   }
   function show(){ var has=!!base(); $('#inbox').classList.toggle('hide',!has); $('#needurl').classList.toggle('hide',has); $('#newjob').classList.toggle('hide',!has); $('#jobs').classList.toggle('hide',!has); }
 
+  var CHMAP={trot2spoon:'트롯두스푼 TV',geuttae:'그때 그 시절',kkultong:'건강꿀통'};
+  var PICK=null;
+  function hosts(t){ var m=(t||'').match(/https?:\/\/[^\s)"']+/g)||[]; var o={}; m.forEach(function(u){ try{ o[new URL(u).hostname.replace(/^www\./,'')]=1; }catch(e){} }); return Object.keys(o); }
+  function canServer(c){ return !!(c && c.C_production && (c.C_production.routes_available||[]).length); }
+  function line(k,v){ return el('div',{},[el('b',{text:k}),document.createTextNode(v)]); }
+  function preview(c){
+    var a=c.A_identity||{}, e=c.E_topics||{}, d=c.D_safety||{}, f=((c.safety_common||{}).fact_check_2source||{}).scope||{};
+    var fm=Object.keys(c.B_formats||{}).map(function(k){ var x=c.B_formats[k]||{}; return k+(x.length?' ('+x.length+')':'')+(x.status?' [' + x.status + ']':''); }).join(' / ');
+    var box=el('div',{class:'pv'});
+    box.append(line('정체',a.one_line||''), line('시청 대상',a.audience||''), line('형식',fm));
+    box.append(line('서버 제작', canServer(c) ? '자동 제작 가능 ('+(c.C_production.routes_available||[]).join(', ')+')' : '서버 자동 제작 없음, 제작방에서 만듭니다'));
+    box.append(line('출처 규칙', (e.min_sources? '서로 다른 출처 주소 '+e.min_sources+'곳 이상 필요. ' : (e.needs_url?'출처 주소 필요. ':'')) + (f.detail||'')));
+    box.append(line('금지', (d.forbidden||[]).slice(0,5).join(', ')));
+    box.append(line('결정 대기', (c.H_open||[]).length+'건 (카드 v'+c.version+')'));
+    return box;
+  }
+  function pickCard(c){
+    PICK=c; var nm=CHMAP[c.id];
+    if(nm){ $('#ch').value=nm; }
+    $('#fmt').value='shorts';
+    renderPick();
+  }
+  function renderPick(){
+    [].forEach.call(document.querySelectorAll('#routebox .sug'),function(n){ n.classList.toggle('pick', !!PICK && n.dataset.id===PICK.id); });
+    var pl=$('#pickline'); if(pl) pl.remove();
+    if(PICK){
+      var t='확정: '+PICK.name+' (카드 v'+PICK.version+')'+(canServer(PICK)?'':' · 서버 자동 제작이 없어 제작 시작은 막혀 있습니다');
+      var d=el('div',{class:'pickline',id:'pickline',text:t});
+      var b=el('button',{class:'sm',type:'button',text:'확정 취소',style:'margin-left:8px'}); b.addEventListener('click',function(){ PICK=null; renderPick(); });
+      d.append(b); $('#routebox').prepend(d);
+    }
+  }
+  function findChannel(){
+    var topic=($('#topic').value||'').trim(); $('#newerr').textContent='';
+    if(!topic){ $('#newerr').textContent='주제를 먼저 입력해 주세요'; return; }
+    $('#routemsg').textContent='찾는 중... (애매하면 AI가 한 번 더 확인해서 최대 1분)'; PICK=null; $('#routebox').replaceChildren();
+    api('/api/route',{method:'POST',body:JSON.stringify({topic:topic})}).then(function(r){
+      var sg=r.suggestions||[];
+      $('#routemsg').textContent=(r.no_fit?'맞는 채널이 없어 보입니다. ':'')+(r.note||'');
+      if(!sg.length){ $('#routebox').append(el('div',{class:'mut',text:'맞는 카드가 없습니다. 새 채널 후보로 총감독 방에 알려 주세요.'})); return; }
+      sg.slice(0,2).forEach(function(s,i){
+        var box=el('div',{class:'sug'}); box.dataset.id=s.card_id;
+        box.append(el('div',{},[el('span',{class:'rk',text:(i+1)+'순위'}),el('span',{class:'nm',text:s.name||s.card_id})]));
+        box.append(el('div',{class:'why',text:(s.reasons||[]).join(' · ')+(s.score!=null?' (점수 '+s.score+')':'')}));
+        var holder=el('div',{}); box.append(holder);
+        api('/api/cards/'+encodeURIComponent(s.card_id)).then(function(c){
+          var det=el('details',{},[el('summary',{text:'카드 미리보기'}),preview(c)]); holder.append(det);
+          var b=el('button',{class:'sm',type:'button',text:'이 채널로 확정',style:'margin-top:8px'}); b.addEventListener('click',function(){ pickCard(c); }); holder.append(b);
+        }).catch(function(){ holder.append(el('div',{class:'mut',text:'카드를 불러오지 못했습니다'})); });
+        $('#routebox').append(box);
+      });
+    }).catch(function(e){ $('#routemsg').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 서버에 연결하지 못했어요'; });
+  }
+
   function startJob(){
     var topic=($('#topic').value||'').trim(); $('#newerr').textContent='';
     if(!topic){ $('#newerr').textContent='주제를 입력해 주세요'; return; }
-    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:$('#ch').value,format:$('#fmt').value,source:'manual'});
-    api('/api/jobs',{method:'POST',body:body}).then(function(j){ $('#topic').value=''; $('#kw').value=''; location.hash='job='+j.job_id; poll(true); })
+    var warn='';
+    if(PICK){
+      if(!canServer(PICK)){ $('#newerr').textContent=PICK.name+'은(는) 서버 자동 제작이 없습니다(제작방에서 만듭니다). 총감독 방에 알려 주세요.'; return; }
+      var h=hosts(topic), e=PICK.E_topics||{}, need=e.min_sources||(e.needs_url?1:0);
+      if(h.length<need){ $('#newerr').textContent='이 채널은 서로 다른 출처 주소가 '+need+'곳 이상 필요합니다. 주제 뒤에 출처 주소를 붙여 주세요(지금 '+h.length+'곳).'; return; }
+      if(PICK.id==='kkultong' && h.length<2) warn='\n(출처 주소가 2곳 미만이면 "미검증 초안"으로 만들어집니다. 업로드 전에 숫자를 확인해야 합니다.)';
+    }
+    var ch=$('#ch').value;
+    if(!confirm('"'+ch+'" 채널로 이 주제의 제작을 시작할까요?\n내 PC에서 만들고(편당 약 5~7분, 크레딧 0, GPU 사용) 끝나면 승인 대기함에 쌓입니다. 업로드는 하지 않습니다.'+warn)) return;
+    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null});
+    api('/api/jobs',{method:'POST',body:body}).then(function(j){ $('#topic').value=''; $('#kw').value=''; PICK=null; $('#routebox').replaceChildren(); location.hash='job='+j.job_id; poll(true); })
       .catch(function(e){ $('#newerr').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 어사이드 PC에 연결하지 못했어요'; });
   }
 
@@ -434,6 +508,7 @@ button.ok{color:var(--ok);border-color:rgba(76,195,138,.5);background:rgba(76,19
   $('#url').value=ls(URLK); $('#key').value=ls(KEYK)||'3188';
   $('#chk').addEventListener('click',check);
   $('#go').addEventListener('click',startJob);
+  $('#route').addEventListener('click',findChannel);
   show(); if(base()) check();
 })();
 </script>

@@ -259,6 +259,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
       <div><label for="kw">키워드 (선택)</label><input id="kw" type="text"></div>
       <div><label for="fmt">포맷</label><select id="fmt"><option value="shorts">쇼츠</option><option value="longform">롱폼</option></select></div>
     </div>
+    <div id="minwrap" class="hide"><label for="minutes">롱폼 길이 (목표)</label><select id="minutes"><option value="8.5">8분 이상 (약 8~9분, 기본)</option><option value="10">약 10분</option><option value="12">약 12분</option><option value="3">시험용 3분</option></select><div class="mut">롱폼은 그림 검수 승인 뒤 H3 움직이는 클립과 조립까지 약 2~3시간 걸립니다(내 PC). 쇼츠에서 반응이 확인된 소재로 만드는 것을 권장합니다.</div></div>
     <label for="ch">채널</label>
     <select id="ch"><option>트롯두스푼 TV</option><option>그때 그 시절</option><option>건강꿀통</option><option>고대의 밤</option><option>밤의 성경 이야기</option><option>직접입력</option></select>
     <div id="modewrap" class="hide"><label for="mode">제작 방식 (건강꿀통)</label><select id="mode"><option value="">기본: 보관 시연(손 클로즈업 + 손 동작, 진행자 없음)</option><option value="suragan">수라간 나인 말하는 쇼츠(이전 방식)</option><option value="general">일반 모드(정지 그림 + 줌)</option></select></div>
@@ -348,7 +349,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
   function pickCard(c){
     PICK=c; var nm=CHMAP[c.id];
     if(nm){ $('#ch').value=nm; }
-    $('#fmt').value='shorts';
+    $('#fmt').value='shorts'; $('#minwrap').classList.add('hide');
     $('#modewrap').classList.toggle('hide', c.id!=='kkultong');
     renderPick(); renderChips(); renderStyle(c); renderVoice(c);
   }
@@ -477,8 +478,9 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
       if(PICK.id==='kkultong' && h.length<2) warn='\n(출처 주소가 2곳 미만이면 "미검증 초안"으로 만들어집니다. 업로드 전에 숫자를 확인해야 합니다.)';
     }
     var ch=$('#ch').value;
+    if($('#fmt').value==='longform' && !confirm('롱폼은 먼저 대본과 장면표, 그림 검수 시트까지 약 30~60분 만들고 멈춥니다. 그림을 승인하면 목소리, H3 움직이는 클립, 조립이 이어집니다(총 2~3시간, 내 PC). 계속할까요?')) return;
     if(!confirm('"'+ch+'" 채널로 이 주제의 제작을 시작할까요?\n내 PC에서 만듭니다. 먼저 그림 검수 시트까지 약 2분 만들고 멈추며, 그림을 승인해야 목소리·영상 제작이 이어집니다(건강꿀통 보관 시연은 승인 뒤 GPU 약 36분). 업로드는 하지 않습니다.'+warn)) return;
-    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,source:'manual',card:PICK?PICK.id:null,mode:(PICK&&PICK.id==='kkultong'&&$('#mode').value)||null,voice:CURVOICE||null});
+    var body=JSON.stringify({topic:topic,keyword:$('#kw').value.trim()||null,channel:ch,format:$('#fmt').value,minutes:($('#fmt').value==='longform'?parseFloat($('#minutes').value):null),source:'manual',card:PICK?PICK.id:null,mode:(PICK&&PICK.id==='kkultong'&&$('#mode').value)||null,voice:CURVOICE||null});
     api('/api/jobs',{method:'POST',body:body}).then(function(j){ $('#topic').value=''; $('#kw').value=''; PICK=null; $('#routebox').replaceChildren(); location.hash='job='+j.job_id; poll(true); })
       .catch(function(e){ $('#newerr').textContent = e.message==='KEY' ? '비밀번호(키)를 확인해 주세요' : '🔴 어사이드 PC에 연결하지 못했어요'; });
   }
@@ -624,6 +626,7 @@ button.pickchip{outline:2px solid #7cc4ff;background:#243447}
   $('#url').value=ls(URLK); $('#key').value=ls(KEYK)||'3188';
   $('#chk').addEventListener('click',check);
   $('#go').addEventListener('click',startJob);
+  $('#fmt').addEventListener('change',function(){ $('#minwrap').classList.toggle('hide', $('#fmt').value!=='longform'); });
   $('#route').addEventListener('click',findChannel);
   [].forEach.call(document.querySelectorAll('#srcTabs button'),function(b){ b.addEventListener('click',function(){ SRC=b.dataset.src; renderSrc(); }); });
   $('#ch').addEventListener('change',function(){ if(SRC==='today') renderSrc(); });
